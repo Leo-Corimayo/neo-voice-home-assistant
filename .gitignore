@@ -1,0 +1,41 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.venv/
+venv/
+env/
+
+# Flutter & Dart
+mobile/build/
+mobile/.dart_tool/
+mobile/.flutter-plugins
+mobile/.flutter-plugins-dependencies
+mobile/pubspec.lock
+*.log
+*.iml
+
+# Android build artifacts
+mobile/android/.gradle/
+mobile/android/local.properties
+mobile/android/**/build/
+**/GeneratedPluginRegistrant.java
+
+# Arduino build outputs
+*.hex
+*.elf
+*.bin
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
