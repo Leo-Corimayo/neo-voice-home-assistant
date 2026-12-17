@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend (Lint & Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dev dependencies
+        run: pip install -r backend/requirements-dev.txt
+      - name: Lint with Ruff
+        run: ruff check backend/
+      - name: Run unittest suite
+        run: python -m unittest discover -s backend/tests -p "test_*.py" -v
+      - name: Run pytest suite
+        run: pytest -v
+      - name: Verify package import and health route
+        run: python -c "import backend.app; app = backend.app.create_app(); resp = app.test_client().get('/health'); assert resp.status_code == 200, resp.data; print(resp.get_json())"
+
+  mobile:
+    name: Mobile (Flutter Analyze & Test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: "stable"
+          cache: true
+      - name: Install Flutter dependencies
+        working-directory: mobile
+        run: flutter pub get
+      - name: Static analysis
+        working-directory: mobile
+        run: flutter analyze
+      - name: Run widget tests
+        working-directory: mobile
+        run: flutter test
+
+  docker:
+    name: Docker Image Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend production image
+        run: docker build -f backend/Dockerfile -t neo-backend:ci .
