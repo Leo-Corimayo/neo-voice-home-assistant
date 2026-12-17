@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: NEO Voice Smart Home Assistant API
+  version: 2.0.0
+  description: >
+    HTTP API bridging the NEO Flutter mobile client, dual-mode LLM tool-calling
+    orchestrator (OpenAI Responses API or OpenAI-compatible Chat Completions),
+    and the Arduino UART smart home controller.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://127.0.0.1:5000
+    description: Local development server
+  - url: http://10.0.2.2:5000
+    description: Host backend from Android Emulator
+
+paths:
+  /health:
+    get:
+      summary: Service health and runtime configuration
+      operationId: getHealth
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /status:
+    get:
+      summary: Current mirrored state of home lights and door
+      operationId: getStatus
+      security:
+        - {}
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Current device state snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusResponse"
+        "401":
+          description: Missing or invalid API key (when API_KEY is configured)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api:
+    post:
+      summary: Process a natural-language voice or text command
+      operationId: postCommand
+      security:
+        - {}
+        - ApiKeyAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApiRequest"
+      responses:
+        "200":
+          description: Command processed and hardware actions dispatched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponse"
+        "400":
+          description: Invalid JSON, missing/oversized text, or invalid session_id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Missing or invalid API key (when API_KEY is configured)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: HTTP payload exceeds 16 KiB limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Missing LLM API configuration or Arduino serial disconnection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Unexpected internal server error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+    BearerAuth:
+      type: http
+      scheme: bearer
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, version, model, llm_api_mode, hardware_mode]
+      properties:
+        status:
+          type: string
+          example: ok
+        version:
+          type: string
+          example: 2.0.0
+        model:
+          type: string
+          example: gpt-5-mini
+        llm_api_mode:
+          type: string
+          enum: [responses, chat_completions]
+        hardware_mode:
+          type: string
+          enum: [mock, serial]
+
+    DeviceState:
+      type: object
+      required: [lights, door]
+      properties:
+        lights:
+          type: object
+          required: [garaje, cocina, comedor, bano, habitacion1, habitacion2]
+          properties:
+            garaje:
+              type: boolean
+            cocina:
+              type: boolean
+            comedor:
+              type: boolean
+            bano:
+              type: boolean
+            habitacion1:
+              type: boolean
+            habitacion2:
+              type: boolean
+        door:
+          type: string
+          enum: [open, closed]
+
+    StatusResponse:
+      type: object
+      required: [hardware_mode, devices]
+      properties:
+        hardware_mode:
+          type: string
+          enum: [mock, serial]
+        devices:
+          $ref: "#/components/schemas/DeviceState"
+
+    ApiRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Prendé la luz de la cocina y abrí la puerta
+        session_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Optional identifier enabling bounded multi-turn conversation memory.
+          example: mobile-1
+
+    ApiResponse:
+      type: object
+      required: [response, actions, devices]
+      properties:
+        response:
+          type: string
+          example: Encendí la luz de la cocina y abrí la puerta.
+        actions:
+          type: array
+          items:
+            type: string
+          example:
+            - encender_cocina
+            - abrir_puerta
+        devices:
+          $ref: "#/components/schemas/DeviceState"
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Field 'text' is required.
