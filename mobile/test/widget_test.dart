@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:neo_assistant/pages/home_page.dart';
-import 'package:neo_assistant/services/neo_api_client.dart';
-import 'package:neo_assistant/services/voice_service.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neo_assistant/pages/home_page.dart';
+import 'package:neo_assistant/services/neo_api_client.dart';
+import 'package:neo_assistant/services/voice_service.dart';
 
 class FakeVoiceService implements VoiceService {
   FakeVoiceService({this.available = true});
@@ -66,7 +66,7 @@ NeoApiClient _buildMockApiClient({
       return http.Response(
         jsonEncode(<String, dynamic>{
           'status': 'ok',
-          'model': 'gpt-4o-mini',
+          'model': 'gpt-5-mini',
           'hardware_mode': 'mock',
         }),
         200,
