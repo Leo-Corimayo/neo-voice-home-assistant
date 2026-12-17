@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Permite HTTP en texto claro para desarrollo local (10.0.2.2) y servidores Flask
+  en la red local (LAN). Para despliegues en producción, restringir a HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

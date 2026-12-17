@@ -1,12 +1,12 @@
-import 'package:asistente_virtual/pages/home_pages.dart';
+import 'package:neo_assistant/pages/home_page.dart';
 import 'package:flutter/material.dart';
 
 void main() {
-  runApp(const MyApp());
+  runApp(const NeoAssistantApp());
 }
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+class NeoAssistantApp extends StatelessWidget {
+  const NeoAssistantApp({super.key});
 
   @override
   Widget build(BuildContext context) {
